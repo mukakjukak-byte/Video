@@ -365,6 +365,7 @@ function buildYard() {
   const wp = new THREE.Vector3(), wp2 = new THREE.Vector3();
   return {
     g,
+    maxHead(y, x) { max.head.rotation.y = y; max.head.rotation.x = x; },
     update(t, lt, which) {
       for (const [i, c] of cloth.entries()) c.rotation.x = Math.sin(t * 2.3 + i) * 0.25;
       const evening = which === 4;
@@ -772,3 +773,32 @@ window.renderFrame = (t) => {
 };
 
 window.ready = true;
+
+// ---------- аватарка (квадрат) ----------
+window.renderAvatar = (o = {}) => {
+  const SZ = 1080;
+  const cp = o.cam || [0.8, 1.5, 1.4], ct = o.target || [-0.6, 1.75, -1];
+  metro.g.visible = false; garage.g.visible = false; yard.g.visible = true;
+  yard.update(o.t ?? 3.0, o.lt ?? 2.7, o.which ?? 2);
+  renderer.setSize(SZ, SZ, false);
+  camera.aspect = 1; camera.fov = o.fov || 45; camera.position.set(...cp); camera.lookAt(...ct); camera.updateProjectionMatrix();
+  const fill = new THREE.PointLight('#ffe2c8', 4, 6, 1.2); fill.position.set(cp[0], cp[1] + 0.3, cp[2]); scene.add(fill);
+  if (o.headY !== undefined) yard.maxHead(o.headY, o.headX || 0);
+  renderer.render(scene, camera); scene.remove(fill);
+  const c = document.createElement('canvas'); c.width = c.height = SZ; const g = c.getContext('2d');
+  g.drawImage(renderer.domElement, 0, 0);
+  // лёгкий тёплый тон и сканлайны
+  g.fillStyle = 'rgba(255,140,80,0.08)'; g.fillRect(0, 0, SZ, SZ);
+  g.fillStyle = 'rgba(0,0,0,0.10)'; for (let y = 0; y < SZ; y += 6) g.fillRect(0, y, SZ, 3);
+  const vg = g.createRadialGradient(SZ / 2, SZ / 2, SZ * 0.3, SZ / 2, SZ / 2, SZ * 0.62);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(10,0,25,0.75)'); g.fillStyle = vg; g.fillRect(0, 0, SZ, SZ);
+  // неоновая надпись «1986» внизу — внутри круга
+  const txt = o.text ?? '1986', y = o.textY || 830;
+  g.font = `900 ${o.textSize || 230}px Inter`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#00e5ff'; g.fillText(txt, SZ / 2 + 8, y + 6);
+  g.fillStyle = '#ff2d95'; g.fillText(txt, SZ / 2 - 8, y - 6);
+  g.shadowColor = '#ff2d95'; g.shadowBlur = 40; g.fillStyle = '#fff'; g.fillText(txt, SZ / 2, y);
+  g.shadowBlur = 0; g.lineWidth = 6; g.strokeStyle = 'rgba(40,0,40,0.6)'; g.strokeText(txt, SZ / 2, y); g.fillText(txt, SZ / 2, y);
+  renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix();
+  return c.toDataURL('image/png').split(',')[1];
+};
